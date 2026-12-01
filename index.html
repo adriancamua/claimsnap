@@ -285,7 +285,8 @@ V.unsafe=()=>`
 ${S.id||S.cap?`<label class="chk" style="margin-top:18px"><input type="checkbox" id="safeNow"> Help has been called and the area is now safe. I want to continue the draft.</label><button class="btn g" data-act="resume" type="button">Continue the draft</button>`:''}`;
 
 V.capture=()=>{const c=S.cap;const img=c.scenario?SCEN[c.scenario].img:c.photo;const assets=assetsOf(c.site);return `
-<h1>Show us the damage</h1>
+<h1>${S.retakeId?'Retake your photo':'Show us the damage'}</h1>
+${S.retakeId?'<p class="small">Your draft number stays the same. The AI suggestions will be refreshed from the new photo.</p><button class="btn g" type="button" data-act="cancelRetake">Back to my draft (keep the old photo)</button>':''}
 <div class="row"><button class="btn p" type="button" data-act="camOpen">Take a photo</button><button class="btn s" type="button" data-act="cam" data-arg="up">Upload</button></div>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden tabindex="-1" aria-hidden="true">
 <input id="up" type="file" accept="image/*" hidden tabindex="-1" aria-hidden="true">
@@ -337,6 +338,7 @@ V.review=()=>{const d=cur();return `
 <div class="ai" role="note">AI suggestion - please review. You can change anything.<br><span style="font-weight:600">${d.aiMode==='live'?'Drafted by live Claude AI from your photo.':d.aiMode==='none'?'AI was not used. Please fill in the details.':'Drafted by the demo (simulated) AI.'}</span></div>
 ${d.hazard?`<div class="stop" role="alert" style="padding:14px"><b>Possible safety concern:</b> ${esc(d.hazard)}<br>Keep people away from the area. If anyone is hurt, stop and get help.<button class="btn d" type="button" data-act="hurt" style="margin:12px 0 0">Someone is hurt or it is unsafe</button></div>`:''}
 <div class="card" style="padding:10px"><img class="photo" src="${photoOf(d)}" alt="Photo for this draft">
+<button class="btn g" type="button" data-act="retakeDraft" style="margin:10px 0 0">Retake or change photo</button>
 <p style="font-weight:800;margin:10px 0 0">What the AI saw</p><ul class="saw">${d.saw.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
 ${d.note?`<p style="margin:10px 0 0"><b>Your note:</b> ${esc(d.note)}</p>`:''}${d.voice?`<audio controls src="${d.voice}" style="width:100%;margin-top:8px" aria-label="Your voice note"></audio>`:''}</div>
 <div class="card">${FIELDS.map(([k,l,t])=>{const f=d.fields[k];const id='f_'+k;const ph=f.c==='Low'?'Unsure - please check':'';
@@ -462,8 +464,8 @@ function setField(k,val){const d=cur();if(!d)return;const f=d.fields[k];if(f.v==
 }
 
 const A={
- home(){if(S.rec)S.rec.stop();S.t0=null;go('home')},
- start(){S.id=null;S.cap=newCap();S.t0=Date.now();go('safety')},
+ home(){if(S.rec)S.rec.stop();S.t0=null;S.retakeId=null;go('home')},
+ start(){S.id=null;S.retakeId=null;S.cap=newCap();S.t0=Date.now();go('safety')},
  safeYes(){go('capture')},
  safeNo(){S.stopWhy='You said someone is hurt or the area is unsafe.';S.t0=null;go('unsafe')},
  hurt(){S.stopWhy='You said someone is hurt or the area is unsafe.';go('unsafe')},
@@ -487,12 +489,16 @@ const A={
  recStop(){clearTimeout(S.recT);if(S.rec)S.rec.stop()},
  async analyse(){const c=S.cap;if(!(c.scenario||c.photo))return;
   if(DANGER.test(c.note)){S.stopWhy='Your note mentions an injury or unsafe conditions.';go('unsafe');return}
-  const id='d'+Date.now();const ref='CLM-DEMO-'+(mem.seq++);
+  let id='d'+Date.now(),ref='CLM-DEMO-'+(mem.seq++);
   const demo=runAI(c.scenario,c.site,c.asset,c.capturedAt);
   const live=!!(SAMPLE&&c.aiOk);
   let mode=live?'live':(c.scenario?'demo':'none');
-  mem.drafts.push({id,ref,scenario:c.scenario,photo:c.photo,voice:c.voice,note:c.note,capturedAt:c.capturedAt,createdAt:now(),fields:demo.fields,saw:demo.saw,status:'In progress - not sent',checks:{},t0:S.t0,aiMode:mode,hazard:''});
-  S.id=id;log(ref,'created',`Draft started at ${c.site}, ${c.asset}`);
+  const ex=S.retakeId&&mem.drafts.find(x=>x.id===S.retakeId);
+  if(ex){id=ex.id;ref=ex.ref;mem.seq--;
+   Object.assign(ex,{scenario:c.scenario,photo:c.photo,voice:c.voice,note:c.note,capturedAt:c.capturedAt,fields:demo.fields,saw:demo.saw,checks:{},aiMode:mode,hazard:'',status:ex.submittedAt?'Being edited - send again when ready':'In progress - not sent'});
+   S.id=id;S.retakeId=null;log(ref,'photo retaken',`New photo added at ${c.site}, ${c.asset}. AI suggestions refreshed`);}
+  else{mem.drafts.push({id,ref,scenario:c.scenario,photo:c.photo,voice:c.voice,note:c.note,capturedAt:c.capturedAt,createdAt:now(),fields:demo.fields,saw:demo.saw,status:'In progress - not sent',checks:{},t0:S.t0,aiMode:mode,hazard:''});
+   S.id=id;log(ref,'created',`Draft started at ${c.site}, ${c.asset}`);}
   if(live)log(ref,'consent','Worker agreed to send the photo and note to Claude AI for this claim');
   S.live=live;S.ac=live?new AbortController():null;go('analysing');
   const t=Date.now();let r=null;
@@ -504,6 +510,10 @@ const A={
   d.fields=r.fields;d.saw=r.saw;d.hazard=r.hazard||'';d.aiMode=mode;save();
   log(ref,'ai suggested',`${mode==='live'?'Live Claude':mode==='demo'?'Simulated AI':'No AI'} filled ${FIELDS.filter(([k])=>d.fields[k].v&&d.fields[k].src==='ai').length} fields${d.hazard?'; flagged a possible safety concern':''}`);
   S.live=false;if(S.screen==='analysing')go('review')},
+ retakeDraft(){const d=cur();if(!d)return;S.retakeId=d.id;
+  S.cap={scenario:d.scenario,photo:d.photo,note:d.note||'',voice:d.voice||null,site:d.fields.site.v,asset:d.fields.asset.v,capturedAt:d.capturedAt,aiOk:d.aiMode==='live'};
+  if(!S.t0)S.t0=Date.now();go('capture')},
+ cancelRetake(){S.retakeId=null;go('review')},
  skipAI(){if(S.ac)S.ac.abort()},
  sites(){go('sites')},
  async savePolicy(id){const v=(document.getElementById('pol_'+id)||{}).value||'';const x=SITES_LIST.find(z=>z.id===id);if(!x)return;await dbSave({...x,policyRef:v.trim().slice(0,40)},'Policy reference saved')},
