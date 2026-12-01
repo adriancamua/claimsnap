@@ -56,6 +56,16 @@ Testing over the LAN address (`http://192.168.x.x:5173`) works for the whole flo
 
 The browser asks for camera permission the first time. Camera access needs **HTTPS** (or `localhost`), so on the LAN `http://192.168...` address, inside the Claude preview, or if permission is denied, the app falls back to the phone's own camera app with one tap.
 
+## Live AI and shared database (Claude-hosted version)
+
+When ClaimSnap runs as a Claude artifact page, it lights up two extras. Anywhere else (GitHub Pages, `npm run dev`) it falls back to the simulated AI and a built-in site list, so the demo always works.
+
+- **Live photo AI.** On the capture screen the worker ticks "Send this photo and note to Claude AI". Claude reads the photo, site, asset and note and returns each field with High / Medium / Low confidence, plus what it saw. Low fields stay blank. Any cover, fault, payment or fraud wording is stripped before it reaches the screen. If Claude spots an injury or immediate danger, a safety banner appears on the review screen. If Claude doesn't answer, the app falls back to the demo AI (sample photos) or blank fields.
+- **Shared database.** The `sites` collection holds each site's region, mock policy reference and assets (with asset types). It prefills the site and asset pickers and the policy reference ("From site record"). The owner and editors can edit policy references and add sites or assets from **Sites and policies**. Everyone else reads only.
+- **Live eval.** The Eval panel can run the 3 sample photos through live Claude and score them with the same checks, next to the demo AI results.
+
+Drafts, photos, corrections and the audit trail still stay on the device only.
+
 ## Guardrails built in
 
 - Persistent demo banner on every screen.
