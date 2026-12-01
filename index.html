@@ -195,7 +195,7 @@ function runAI(scn,site,asset,capturedAt){
   out.damage=m?{...m.f.damage}:{v:'',c:'Low',why:own};
   out.people=m?{...m.f.people}:{v:'',c:'Low',why:'The AI cannot tell who was involved.'};
   out.contact={v:'Alex (demo) - 0491 570 156',c:'Medium',why:'From your demo profile. Mock number only.'};
-  out.policy={v:'MIT-DEMO-001',c:'Medium',why:'Mock reference only. Not a real policy.'};
+  out.policy={v:'ACME-DEMO-001',c:'Medium',why:'Mock reference only. Not a real policy.'};
   for(const k in out){const f=out[k];f.src=f.src||'ai';if(f.c==='Low')f.v='';f.ai=f.v}
   return {fields:out,saw:m?m.saw:['Your own photo','The demo AI only recognises the 3 sample photos, so it has not guessed anything about it']};
 }
@@ -340,7 +340,7 @@ V.confirm=()=>{const d=cur();return `
 <span class="status">${esc(d.status)}</span>
 <div class="nos"><span>NOT lodged</span><span>NOT approved</span><span>NO payout decision</span></div>
 <p class="small" style="margin:6px 0 0">Coverage check needed by claims team.${d.secs!=null?` Completed in ${d.secs} seconds.`:''}</p></div>
-<button class="btn p" type="button" data-act="copyEmail">Copy email draft for claims@mitti.com</button>
+<button class="btn p" type="button" data-act="copyEmail">Copy email draft for claims@acmeinsurance.com</button>
 <button class="btn s" type="button" data-act="print">Download draft summary (print / PDF)</button>
 <div id="copyOut"></div>
 <div class="card"><h2 style="margin-top:0">Your draft</h2>${summaryDL(d)}</div>
@@ -378,7 +378,7 @@ function render(){document.getElementById('main').innerHTML=V[S.screen]()}
 function newCap(){const s=Object.keys(SITES)[0];return {scenario:null,photo:null,note:'',voice:null,site:s,asset:SITES[s][0],capturedAt:null}}
 function emailText(d){const f=k=>{const v=d.fields[k].v;return (k==='when'?fmt(v):v)||'Not filled in'};
  const unsure=FIELDS.filter(([k])=>!d.fields[k].v).map(x=>x[1]);
- return `To: claims@mitti.com
+ return `To: claims@acmeinsurance.com
 Subject: DRAFT claim for review - ${d.ref} - ${f('site')}
 
 DEMO PROTOTYPE - NOT A REAL CLAIM - MOCK DATA ONLY
@@ -466,7 +466,7 @@ const A={
  toReview(){go('review')},
  submit(){const d=cur();const again=!!d.submittedAt;d.submittedAt=now();d.status='DRAFT - Awaiting human claims review';if(d.secs==null&&d.t0)d.secs=Math.round((Date.now()-d.t0)/1000);
   log(d.ref,again?'resubmitted':'submitted','Sent as DRAFT for human claims review. Not lodged.');S.t0=null;go('confirm')},
- copyEmail(){const d=cur();log(d.ref,'email copied','Email draft copied for claims@mitti.com');copy(emailText(d))},
+ copyEmail(){const d=cur();log(d.ref,'email copied','Email draft copied for claims@acmeinsurance.com');copy(emailText(d))},
  print(){const d=cur();const pa=document.getElementById('printArea');
   pa.innerHTML=`<div class="demo">DEMO PROTOTYPE - NOT A REAL CLAIM - MOCK DATA ONLY</div><h1>Draft claim summary - ${esc(d.ref)}</h1><p><b>Status:</b> ${esc(d.status)}<br>NOT lodged. NOT approved. NO payout decision. Coverage check needed by claims team.</p><img src="${photoOf(d)}" alt="" style="max-width:320px;border:1px solid #999"><p><b>What the AI saw:</b> ${d.saw.map(esc).join('; ')}</p>${summaryDL(d)}<p>Prepared by ${esc(USER)}. Fields suggested by AI and reviewed by the worker.</p>`;
   log(d.ref,'summary printed','Draft summary opened for print / PDF');

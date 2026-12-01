@@ -6,12 +6,12 @@ ClaimSnap lets a frontline worker go from **photo to draft claim in about 60 sec
 
 It never lodges, approves, declines or pays a claim, and never states a coverage, fault or fraud decision.
 
-## What Mitti does today vs what this adds
+## What Acme Insurance does today vs what this adds
 
 | Today | ClaimSnap adds |
 |---|---|
 | Fill in a PDF Property or Liability Claim Form | Guided 6-step flow on the phone, no forms |
-| Email it to claims@mitti.com or call 1300 164 884 | One-tap "Copy email draft for claims@mitti.com" with every field filled |
+| Email it to claims@acmeinsurance.com or call (02) 0000 0000 | One-tap "Copy email draft for claims@acmeinsurance.com" with every field filled |
 | No photo pre-fill | Photo -> AI-suggested draft with confidence per field and "what the AI saw" |
 | No coverage check in app | Honest placeholder: "Coverage check needed by claims team" |
 | No in-app record | Manager list of all drafts with a full audit trail |
@@ -60,7 +60,7 @@ The browser asks for camera permission the first time. Camera access needs **HTT
 
 - Persistent demo banner on every screen.
 - No coverage, approval, payout, fault, liability or fraud language. "Will this be covered?" always answers "Coverage check needed by claims team".
-- Mock data only: mock user "Alex, Warehouse Lead", mock policy `MIT-DEMO-001`, phone number from the ACMA fictional range.
+- Mock data only: mock user "Alex, Warehouse Lead", mock policy `ACME-DEMO-001`, phone number from the ACMA fictional range.
 - Photos are resized and stored in this browser only (localStorage). Nothing is uploaded. Sample photos are illustrations with no people. No facial recognition.
 - **Delete all demo data** on the home screen clears every draft, photo, correction and log in one tap.
 - Safety overrides speed: typing words like "injured", "bleeding", "fire" or "unsafe" in the note or "People involved" stops the flow and shows safety steps first.
@@ -88,7 +88,7 @@ Corrections people make in the flow appear below, with a "most corrected fields"
 | 20s | Point at badges and **What the AI saw** | "Every field shows its confidence. It did not guess who was involved, it says Unsure." |
 | 30s | Type "Driver: Sam (demo)" in **People involved** | "Everything is editable, and corrections are logged so the AI improves." |
 | 40s | Tick the 4 boxes, **Send as DRAFT for review** | "It is a draft for a person. Not lodged, not approved, no payout." |
-| 50s | Show **CLM-DEMO-1042**, tap **Copy email draft** | "Same claims@mitti.com inbox the team uses today. No new system needed." |
+| 50s | Show **CLM-DEMO-1042**, tap **Copy email draft** | "Same claims@acmeinsurance.com inbox the team uses today. No new system needed." |
 | 55s | Home -> **Eval panel** | "And we show where the AI fails, openly." |
 
 ## Files
@@ -97,4 +97,4 @@ Corrections people make in the flow appear below, with a "most corrected fields"
 - `manifest.webmanifest`, `sw.js`, `icons/` - install to home screen and offline
 - `server.js` - tiny zero-dependency static server for `npm run dev`
 
-Not connected to Mitti, Salesforce or any insurance system. No login.
+Not connected to Acme Insurance, Salesforce or any insurance system. No login.
