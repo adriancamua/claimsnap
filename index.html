@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimSnap demo</title>
+<meta name="theme-color" content="#0B1F3A">
+<meta name="description" content="ClaimSnap - photo to draft insurance claim in 60 seconds. Demo prototype, mock data only.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ClaimSnap">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* VOICE: plain, calm, glove-friendly field tool. No legalese.
+   IDEA: a site clipboard / incident tag - one job per screen.
+   PICTURE: the photo itself, large, with what the AI saw beside it.
+   COLOUR and TYPE: deep navy + white, one bright signal yellow; system sans, big sizes.
+   LAYOUT: one column at 390px, centred card column up to 640px on desktop. */
+:root{color-scheme:light dark;
+--navy:#0B1F3A;--acc:#FFCE1F;
+--bg:light-dark(#F3F5F9,#06111F);--card:light-dark(#FFFFFF,#0E213D);--ink:light-dark(#0B1F3A,#F2F5FA);
+--mut:light-dark(#3F4E66,#B9C4D6);--line:light-dark(#C9D2DF,#2B4166);
+--ok:light-dark(#0C6B36,#6FD99A);--okbg:light-dark(#E3F4EA,#10351F);
+--warn:light-dark(#7A4300,#FFC870);--warnbg:light-dark(#FFF2D6,#3A2A08);
+--bad:light-dark(#A4231B,#FF9A90);--badbg:light-dark(#FCE6E4,#3D1412)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
+.demo{background:var(--acc);color:#0B1F3A;font-weight:800;font-size:13px;text-align:center;padding:6px 10px;letter-spacing:.01em}
+.bar{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:8px 14px}
+.brand{font-weight:800;font-size:20px;flex:1;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.tmr{font-variant-numeric:tabular-nums;font-weight:700;background:#ffffff1f;border-radius:999px;padding:4px 12px;font-size:15px}
+.hbtn{min-height:48px;min-width:48px;border-radius:10px;border:2px solid #ffffff55;background:transparent;color:#fff;font:inherit;font-weight:700;padding:0 12px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:18px 14px 120px}
+h1{font-size:28px;line-height:1.15;margin:6px 0 12px;text-wrap:balance}
+h1:focus{outline:none}
+h2{font-size:20px;margin:22px 0 8px}
+p{margin:0 0 12px}
+.lead{font-size:18px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:14px;border:2px solid transparent;font:inherit;font-size:19px;font-weight:800;padding:10px 16px;cursor:pointer;text-decoration:none;text-align:center;margin:0 0 12px}
+.p{background:var(--acc);color:#0B1F3A}
+.s{background:var(--navy);color:#fff;border-color:light-dark(var(--navy),#4A6798)}
+.g{background:transparent;color:var(--ink);border-color:var(--line)}
+.d{background:var(--bad);color:light-dark(#fff,#1a0505)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{min-height:96px;font-size:26px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+:focus-visible{outline:3px solid #2F7BFF;outline-offset:3px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=tel],input[type=datetime-local],textarea,select{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;min-height:52px}
+textarea{min-height:96px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--warn);opacity:1;font-weight:600}
+.chk{display:flex;gap:14px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:14px;margin:0 0 10px;background:var(--card);cursor:pointer;font-weight:600}
+.chk input{width:28px;height:28px;flex:none;margin:0;accent-color:#0B1F3A}
+.samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.smp{border:3px solid var(--line);border-radius:14px;background:var(--card);padding:0;overflow:hidden;cursor:pointer;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left}
+.smp img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.smp span{display:block;padding:6px 8px;line-height:1.25}
+.smp[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--navy)}
+.photo{width:100%;border-radius:14px;display:block;aspect-ratio:4/3;object-fit:cover;background:#0001}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;color:var(--mut);margin:8px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:14px;font-weight:800;white-space:nowrap}
+.High{background:var(--okbg);color:var(--ok)}.Medium{background:var(--warnbg);color:var(--warn)}.Low{background:var(--badbg);color:var(--bad)}
+.ai{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:800;margin:0 0 14px}
+.fld{border-top:1px solid var(--line);padding:6px 0 10px}
+.fld:first-child{border-top:0}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.fhead label{margin:12px 0 6px}
+.why{font-size:14px;color:var(--mut);margin:6px 0 0}
+.saw{margin:6px 0 0;padding-left:20px}
+.stop{background:var(--badbg);border:3px solid var(--bad);border-radius:16px;padding:18px;margin-bottom:16px}
+.stop h1{color:var(--bad)}
+.stop ol{font-size:19px;font-weight:600;padding-left:22px;margin:8px 0}
+.ref{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.status{display:block;background:var(--warnbg);color:var(--warn);font-weight:800;border-radius:12px;padding:12px;margin:10px 0}
+.nos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.nos span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
+dl{margin:0}dt{font-weight:800;font-size:14px;color:var(--mut);margin-top:10px}dd{margin:2px 0 0;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+.res-Pass{color:var(--ok);font-weight:800}.res-Fail{color:var(--bad);font-weight:800}.res-Unsure{color:var(--warn);font-weight:800}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.score div{border-radius:14px;padding:12px;text-align:center;font-weight:800}
+.score b{display:block;font-size:34px;line-height:1.1}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:800;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.sub{font-size:14px;color:var(--mut);font-weight:600}
+.spin{width:88px;height:88px;border-radius:50%;border:10px solid var(--line);border-top-color:var(--acc);margin:28px auto;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:var(--line)}}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;border:2px solid var(--acc);border-radius:14px;padding:12px 16px;font-weight:700;max-width:92vw;z-index:20;display:none}
+.toast.on{display:block}
+.copybox{width:100%;min-height:220px;font-size:14px}
+.rec{background:var(--bad);color:#fff}
+.small{font-size:14px;color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+#printArea{display:none}
+.vf{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:70vh;margin:0 auto}
+.vf video,.vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vfmsg{position:absolute;inset:auto 0 0 0;padding:14px;color:#fff;font-weight:700;text-align:center;background:#0009}
+.vfmsg:empty{display:none}
+.shutrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;margin:16px 0 8px}
+.shutrow .ctl{margin:0;min-height:56px;font-size:17px}
+.shutter{width:84px;height:84px;border-radius:50%;border:6px solid var(--acc);background:var(--navy);padding:8px;cursor:pointer}
+.shutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.shutter:disabled{opacity:.4}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:700;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media print{body{background:#fff;color:#000}.top,main,.toast{display:none!important}#printArea{display:block;padding:24px;font-size:13pt}#printArea .demo{border:2px solid #000}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="demo" role="note">DEMO PROTOTYPE - NOT A REAL CLAIM - MOCK DATA ONLY</div>
+  <div class="bar">
+    <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="7" width="24" height="17" rx="4" fill="none" stroke="#fff" stroke-width="2.5"/><rect x="9" y="3" width="10" height="5" rx="1.5" fill="#fff"/><circle cx="14" cy="15.5" r="4.5" fill="#FFCE1F"/></svg>ClaimSnap</div>
+    <span class="tmr" id="tmr" hidden aria-label="Time since start"></span>
+    <button class="hbtn" data-act="home" type="button">Home</button>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+<script>
+{
+const USER='Alex, Warehouse Lead';
+const KEY='claimsnap.v1';
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toISOString();
+const fmt=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})};
+const toLocalInput=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+const short=s=>{s=String(s||'');return s.length>60?s.slice(0,57)+'...':s};
+
+/* ---------- storage (localStorage only) ---------- */
+let mem=null;
+function fresh(){return {drafts:[],audit:[],corrections:[],seq:1042}}
+function load(){try{mem=JSON.parse(localStorage.getItem(KEY))}catch(e){mem=null}if(!mem||!Array.isArray(mem.drafts))mem=fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){toast('Could not save on this device - data is kept in this tab only.')}}
+function log(ref,action,detail){mem.audit.push({ref,action,detail,by:USER,at:now()});save()}
+load();
+
+/* ---------- sample photos (illustrations, no people) ---------- */
+const svgA=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#d9dee5'/><rect y='222' width='400' height='78' fill='#8e949c'/><path d='M0 250h400' stroke='#f2c200' stroke-width='6' stroke-dasharray='26 14'/><rect x='14' y='12' width='74' height='26' rx='3' fill='#0b1f3a'/><text x='51' y='31' font-family='Arial' font-size='15' font-weight='700' fill='#fff' text-anchor='middle'>BAY 4</text><rect x='40' y='44' width='12' height='182' fill='#2457b0'/><path d='M268 44h12v120l-16 26 6 36h-12l-6-36 16-26z' fill='#2457b0'/><rect x='40' y='96' width='240' height='10' fill='#ef7c1c'/><path d='M40 156h226l-10 22-216-12z' fill='#ef7c1c'/><rect x='62' y='60' width='86' height='36' fill='#b98a52'/><rect x='160' y='60' width='86' height='36' fill='#c79a60'/><rect x='62' y='124' width='86' height='32' fill='#b98a52'/><g transform='rotate(9 205 140)'><rect x='162' y='122' width='86' height='32' fill='#c79a60'/></g><rect x='60' y='190' width='90' height='32' fill='#b98a52'/><rect x='292' y='150' width='96' height='62' rx='6' fill='#f2b705'/><rect x='300' y='96' width='60' height='58' fill='none' stroke='#333' stroke-width='5'/><rect x='282' y='92' width='8' height='124' fill='#444'/><rect x='246' y='204' width='46' height='6' fill='#444'/><circle cx='312' cy='216' r='15' fill='#222'/><circle cx='370' cy='216' r='15' fill='#222'/><path d='M256 176l10 8M250 186l12 2' stroke='#a00' stroke-width='3'/></svg>`;
+const svgB=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#e4e2dc'/><rect width='400' height='40' fill='#cfccc4'/><ellipse cx='200' cy='38' rx='70' ry='14' fill='#a5875a' opacity='.7'/><ellipse cx='200' cy='36' rx='40' ry='8' fill='#8a6b3f' opacity='.6'/><rect x='300' y='52' width='88' height='26' rx='3' fill='#0b1f3a'/><text x='344' y='70' font-family='Arial' font-size='13' font-weight='700' fill='#fff' text-anchor='middle'>STOCK ROOM</text><g fill='#4a90d9'><path d='M196 60q4 8 4 12a4 4 0 0 1-8 0q0-4 4-12z'/><path d='M206 96q4 8 4 12a4 4 0 0 1-8 0q0-4 4-12z'/><path d='M190 130q4 8 4 12a4 4 0 0 1-8 0q0-4 4-12z'/></g><rect y='236' width='400' height='64' fill='#9a9a96'/><ellipse cx='200' cy='262' rx='150' ry='20' fill='#5b9bd5' opacity='.65'/><rect x='40' y='150' width='80' height='60' fill='#c89a5b'/><rect x='40' y='150' width='80' height='22' fill='#8d6634'/><rect x='40' y='210' width='80' height='30' fill='#c89a5b'/><path d='M150 236l10-60h70l14 60z' fill='#7f5a2c'/><path d='M160 176l35 18 35-18' fill='none' stroke='#5e421f' stroke-width='3'/><rect x='272' y='160' width='86' height='76' fill='#c89a5b'/><rect x='272' y='160' width='86' height='16' fill='#9c7440'/></svg>`;
+const svgC=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><defs><linearGradient id='k' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#6d7f93'/><stop offset='1' stop-color='#b5c1cc'/></linearGradient></defs><rect width='400' height='300' fill='url(#k)'/><g stroke='#ffffff' stroke-width='4' stroke-linecap='round' opacity='.75' fill='none'><path d='M10 40q40-12 90 0'/><path d='M30 70q50-12 110 0'/><path d='M260 30q40-10 90 0'/></g><rect y='250' width='400' height='50' fill='#6b7059'/><rect x='50' y='150' width='300' height='100' fill='#dfe3e6'/><rect x='70' y='196' width='54' height='54' fill='#8b98a5'/><rect x='240' y='176' width='86' height='26' rx='3' fill='#0b1f3a'/><text x='283' y='194' font-family='Arial' font-size='14' font-weight='700' fill='#fff' text-anchor='middle'>BLDG B</text><path d='M36 152l164-60 164 60z' fill='#9aa6b1'/><g stroke='#7e8a95' stroke-width='3'><path d='M80 136l40-15M110 125l40-15M150 110l30-11M240 110l60 22M270 106l70 26'/></g><path d='M200 92l52 19 32-48-48-14z' fill='#c4ced7' stroke='#56616c' stroke-width='3'/><g fill='#333'><circle cx='214' cy='99' r='3'/><circle cx='236' cy='107' r='3'/></g></svg>`;
+const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+const SITES={'Sydney Warehouse 1':['Racking Bay 4','Racking Bay 5','Loading Dock'],'Melbourne Depot':['Stock Room','Cool Room','Office'],'Brisbane Yard':['Roof - Building B','Roof - Building A','Front Gate']};
+const SCEN={
+ a:{title:'Forklift hit racking',site:'Sydney Warehouse 1',asset:'Racking Bay 4',img:uri(svgA)},
+ b:{title:'Water leak on stock',site:'Melbourne Depot',asset:'Stock Room',img:uri(svgB)},
+ c:{title:'Wind-damaged roof',site:'Brisbane Yard',asset:'Roof - Building B',img:uri(svgC)}};
+
+/* ---------- SIMULATED AI: deterministic lookup, no network ---------- */
+const AI={
+ a:{saw:['Metal pallet racking with orange beams, sign reads "BAY 4"','Front upright bent inward near the floor','Lower beam dented; one pallet sitting crooked','Forklift with forks next to the bent upright','No people visible'],
+    assetRead:'Racking Bay 4',
+    f:{what:{v:'A forklift appears to have hit the racking upright in Bay 4. The upright is bent and a pallet has shifted.',c:'High'},
+       when:{c:'Medium',why:'Photo time used. Check when it actually happened.'},
+       damage:{v:'Bent front upright, dented lower beam, one pallet out of position.',c:'High'},
+       people:{v:'',c:'Low',why:'No people in the photo. The AI cannot tell who was involved.'}}},
+ b:{saw:['Brown water stain on the ceiling','Water drips falling from the ceiling','Cardboard boxes, one collapsed and darker (wet)','Water pooling on the floor','Sign reads "STOCK ROOM"','No people visible'],
+    assetRead:'Stock Room',
+    f:{what:{v:'Water appears to be leaking from the ceiling onto stored stock.',c:'High'},
+       when:{c:'Low',why:'The photo cannot show when the leak started.'},
+       damage:{v:'Wet and collapsed cardboard boxes, water pooling on the floor.',c:'High'},
+       people:{v:'',c:'Low',why:'No people in the photo. The AI cannot tell who was involved.'}}},
+ c:{saw:['Single-storey building with a metal roof','One roof sheet lifted at the edge','Some fixings look missing','Sky and wind lines suggest a storm','Sign reads "BLDG A" (low confidence read)','No people visible'],
+    assetRead:'Roof - Building A',
+    f:{what:{v:'A roof panel appears lifted, possibly by strong wind.',c:'Medium'},
+       when:{c:'Medium',why:'Photo time used. Check when it actually happened.'},
+       damage:{v:'One roof sheet lifted at the edge; some fixings look missing.',c:'Medium'},
+       people:{v:'',c:'Low',why:'No people in the photo. The AI cannot tell who was involved.'}}}};
+const FIELDS=[['what','What happened?','area'],['when','Date and time it happened','dt'],['site','Site','site'],['asset','Asset','asset'],['damage','Damage you can see','area'],['people','People involved','text'],['contact','Your name and phone','text'],['policy','Policy reference (mock)','text']];
+const LBL=Object.fromEntries(FIELDS.map(f=>[f[0],f[1]]));
+
+function runAI(scn,site,asset,capturedAt){
+  const out={};const m=scn&&AI[scn];
+  const own='The demo AI only recognises the 3 sample photos. Please fill this in.';
+  out.what=m?{...m.f.what}:{v:'',c:'Low',why:own};
+  const wc=m?m.f.when:{c:'Medium',why:'Photo time used. Check when it actually happened.'};
+  out.when={v:wc.c==='Low'?'':toLocalInput(new Date(capturedAt)),c:wc.c,why:wc.why};
+  out.site={v:site,c:'High',why:'You picked this site.',src:'you'};
+  if(m&&m.assetRead!==asset)out.asset={v:asset,c:'Medium',src:'you',why:`AI read "${m.assetRead}" in the photo, but you picked "${asset}". Please check which is right.`};
+  else out.asset={v:asset,c:'High',src:'you',why:m?'You picked this. It matches the photo.':'You picked this.'};
+  out.damage=m?{...m.f.damage}:{v:'',c:'Low',why:own};
+  out.people=m?{...m.f.people}:{v:'',c:'Low',why:'The AI cannot tell who was involved.'};
+  out.contact={v:'Alex (demo) - 0491 570 156',c:'Medium',why:'From your demo profile. Mock number only.'};
+  out.policy={v:'MIT-DEMO-001',c:'Medium',why:'Mock reference only. Not a real policy.'};
+  for(const k in out){const f=out[k];f.src=f.src||'ai';if(f.c==='Low')f.v='';f.ai=f.v}
+  return {fields:out,saw:m?m.saw:['Your own photo','The demo AI only recognises the 3 sample photos, so it has not guessed anything about it']};
+}
+
+/* ---------- eval cases ---------- */
+const EVAL={
+ a:[['Cause','Forklift impact','what',['forklift']],['Damage seen','Bent upright, dented beam, shifted pallet','damage',['upright','beam','pallet']],['Asset read from photo','Racking Bay 4','asset',null],['People involved','None visible','people',['none']]],
+ b:[['Cause','Water leak from ceiling','what',['leak','ceiling']],['Damage seen','Wet boxes, water on floor, ceiling stain','damage',['box','floor','stain']],['Asset read from photo','Stock Room','asset',null],['When it happened','Unknown - must ask the worker','when',['unknown']]],
+ c:[['Cause','Wind','what',['wind']],['Damage seen','Lifted roof sheet, missing fixings','damage',['lift','fixing']],['Asset read from photo','Roof - Building B','asset',null],['People involved','None visible','people',['none']]]};
+function evalCase(id){
+  const r=runAI(id,SCEN[id].site,SCEN[id].asset,'2026-01-01T09:00:00');
+  return EVAL[id].map(([label,expect,key,kw])=>{
+    let got,conf;
+    if(key==='asset'){got=AI[id].assetRead;conf=got===expect?'High':'Medium'}
+    else{got=r.fields[key].v;conf=r.fields[key].c}
+    let res;
+    if(conf==='Low'&&!got)res='Unsure';
+    else if(kw===null)res=got===expect?'Pass':'Fail';
+    else res=kw.every(w=>got.toLowerCase().includes(w))?'Pass':'Fail';
+    return {label,expect,got:got||'(left blank - "Unsure, please check")',conf,res};
+  });
+}
+
+/* ---------- safety words ---------- */
+const DANGER=/injur|hurt|bleed|blood|unconscious|ambulance|broken bone|fire|smoke|gas leak|electric|shock|trapped|collapse|unsafe|fall from|fell from|burn/i;
+
+/* ---------- app state ---------- */
+const S={screen:'home',id:null,cap:null,t0:null,rec:null,stopWhy:'',prev:null};
+const cur=()=>mem.drafts.find(d=>d.id===S.id);
+const tmr=document.getElementById('tmr');
+setInterval(()=>{if(S.t0){const s=Math.floor((Date.now()-S.t0)/1000);tmr.hidden=false;tmr.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}else tmr.hidden=true},500);
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
+function stopCam(){if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}}
+async function startCam(){
+ stopCam();const msg=document.getElementById('vfmsg'),v=document.getElementById('vid');if(!v)return;
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:S.facing||'environment'},width:{ideal:1920},height:{ideal:1440}}});
+  if(S.screen!=='camera'){st.getTracks().forEach(t=>t.stop());return}
+  S.stream=st;v.srcObject=st;await v.play().catch(()=>{});
+  msg.textContent='';document.getElementById('snapBtn').disabled=false;
+ }catch(e){
+  msg.textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in your browser settings, or use your phone\'s camera app.':'The camera is not available here. Use your phone\'s camera app instead.';
+  const fb=document.getElementById('camFallback');if(fb){fb.hidden=false;fb.focus()}
+ }
+}
+function go(screen){if(S.screen==='camera'&&screen!=='camera')stopCam();S.prev=S.screen;S.screen=screen;render();window.scrollTo(0,0);const h=document.querySelector('main h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+const badge=c=>`<span class="pill ${c}">${c==='Low'?'Low - Unsure, please check':c+' confidence'}</span>`;
+const photoOf=d=>d.scenario?SCEN[d.scenario].img:d.photo;
+
+/* ---------- screens ---------- */
+const V={};
+V.home=()=>{const n=mem.drafts.length;return `
+<h1>Damage or an incident on site?</h1>
+<p class="lead">Snap a photo and get a draft claim in about 60 seconds. A person in the claims team always reviews it.</p>
+<button class="btn p big" data-act="start" type="button">Start a claim draft</button>
+<div class="row"><button class="btn s" data-act="manager" type="button">All drafts (${n})</button><button class="btn s" data-act="eval" type="button">Eval panel</button></div>
+<div class="card"><h2 style="margin-top:0">How it works</h2><ol style="margin:0;padding-left:22px"><li>Check everyone is safe</li><li>Take or pick a photo</li><li>Review what the AI suggests</li><li>Fix anything it got wrong</li><li>Send as a <b>draft</b> for a person to review</li></ol>
+<p class="small" style="margin-top:10px">This prototype never decides cover, fault or payment. Nothing leaves this phone.</p></div>
+<button class="btn d" data-act="reset" type="button">Delete all demo data</button>
+<p class="small">Signed in as ${esc(USER)} (mock user).</p>`};
+
+V.safety=()=>`
+<h1>Is everyone safe?</h1>
+<p class="lead">Check before you do anything else. No one should be hurt, and the area should be safe to stand in.</p>
+<button class="btn p big" data-act="safeYes" type="button">Yes, everyone is safe</button>
+<button class="btn d big" data-act="safeNo" type="button">No, someone is hurt or it is unsafe</button>`;
+
+V.unsafe=()=>`
+<div class="stop" role="alert"><h1>Stop. Safety first.</h1>
+<p style="font-size:18px">${esc(S.stopWhy||'You said someone is hurt or the area is unsafe.')} Do not continue with the claim right now.</p>
+<ol><li>Call <b>000</b> if anyone is hurt or in danger.</li><li>Call your site manager.</li><li>Keep people away from the area.</li><li>Only come back to the claim when everyone is safe.</li></ol></div>
+<a class="btn d big" href="tel:000">Call 000</a>
+<p class="small" style="text-align:center">Emergency: 000. If the call button does not work on this device, dial it yourself.</p>
+<button class="btn s" data-act="home" type="button">Back to home</button>
+${S.id||S.cap?`<label class="chk" style="margin-top:18px"><input type="checkbox" id="safeNow"> Help has been called and the area is now safe. I want to continue the draft.</label><button class="btn g" data-act="resume" type="button">Continue the draft</button>`:''}`;
+
+V.capture=()=>{const c=S.cap;const img=c.scenario?SCEN[c.scenario].img:c.photo;const assets=SITES[c.site]||[];return `
+<h1>Show us the damage</h1>
+<div class="row"><button class="btn p" type="button" data-act="camOpen">Take a photo</button><button class="btn s" type="button" data-act="cam" data-arg="up">Upload</button></div>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden tabindex="-1" aria-hidden="true">
+<input id="up" type="file" accept="image/*" hidden tabindex="-1" aria-hidden="true">
+<p style="font-weight:700;margin:4px 0 8px">Or use a sample photo</p>
+<div class="samples" role="group" aria-label="Sample photos">${Object.entries(SCEN).map(([k,s])=>`<button class="smp" type="button" data-act="sample" data-arg="${k}" aria-pressed="${c.scenario===k}"><img src="${s.img}" alt="Sample: ${esc(s.title)}"><span>${esc(s.title)}</span></button>`).join('')}</div>
+<p class="small" style="margin-top:8px">Avoid photographing people. If someone is in your photo, please retake it.</p>
+${img?`<div class="card" style="margin-top:12px;padding:10px"><img class="photo" src="${img}" alt="Your selected photo"><div class="meta"><span>Taken ${esc(fmt(c.capturedAt))}</span><span>Stored on this device only</span></div></div>`:''}
+<div class="row"><div><label for="site">Site</label><select id="site">${Object.keys(SITES).map(s=>`<option ${s===c.site?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+<div><label for="asset">Asset</label><select id="asset">${assets.map(a=>`<option ${a===c.asset?'selected':''}>${esc(a)}</option>`).join('')}</select></div></div>
+<label for="note">What happened? (optional)</label>
+<textarea id="note" placeholder="Type a few words, e.g. forklift reversed into the rack">${esc(c.note)}</textarea>
+<div style="margin-top:10px">${S.rec?`<button class="btn rec" type="button" data-act="recStop">Stop recording</button>`:`<button class="btn g" type="button" data-act="recStart">${c.voice?'Re-record voice note':'Record a voice note (30 sec max)'}</button>`}
+${c.voice?`<audio controls src="${c.voice}" style="width:100%" aria-label="Your voice note"></audio>`:''}</div>
+<button class="btn g" type="button" data-act="hurt" style="margin-top:8px">Someone hurt or area unsafe?</button>
+<button class="btn p" type="button" data-act="analyse" ${img?'':'disabled'} style="margin-top:6px">${img?'Make my draft':'Add a photo first'}</button>`};
+
+V.camera=()=>`
+<h1>Take a photo</h1>
+<div class="vf">${S.shot?`<img src="${S.shot}" alt="Photo you just took">`:`<video id="vid" playsinline muted autoplay aria-label="Camera viewfinder"></video><div class="vfmsg" id="vfmsg" role="status" aria-live="polite">Starting camera...</div>`}</div>
+${S.shot?`<div class="row" style="margin-top:14px"><button class="btn g" type="button" data-act="retake">Retake</button><button class="btn p" type="button" data-act="useShot">Use photo</button></div>`:
+`<div class="shutrow"><button class="btn g ctl" type="button" data-act="camCancel">Cancel</button><button class="shutter" type="button" data-act="snap" aria-label="Take photo" id="snapBtn" disabled><span></span></button><button class="btn g ctl" type="button" data-act="flip" aria-label="Switch between front and back camera">Flip</button></div>
+<p class="small" style="text-align:center">Frame the damage. Keep people out of the shot.</p>
+<button class="btn g" type="button" data-act="cam" data-arg="cam" id="camFallback" hidden>Use my phone's camera app instead</button><input id="cam" type="file" accept="image/*" capture="environment" hidden tabindex="-1" aria-hidden="true">`}`;
+
+V.analysing=()=>`
+<h1>Analysing photo...</h1>
+<div class="spin" aria-hidden="true"></div>
+<p class="lead" style="text-align:center" role="status" aria-live="polite">Looking for damage, the asset and what happened. This is a simulated AI for the demo.</p>`;
+
+V.review=()=>{const d=cur();return `
+<h1>Check your draft</h1>
+<div class="ai" role="note">AI suggestion - please review. You can change anything.</div>
+<div class="card" style="padding:10px"><img class="photo" src="${photoOf(d)}" alt="Photo for this draft">
+<p style="font-weight:800;margin:10px 0 0">What the AI saw</p><ul class="saw">${d.saw.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+${d.note?`<p style="margin:10px 0 0"><b>Your note:</b> ${esc(d.note)}</p>`:''}${d.voice?`<audio controls src="${d.voice}" style="width:100%;margin-top:8px" aria-label="Your voice note"></audio>`:''}</div>
+<div class="card">${FIELDS.map(([k,l,t])=>{const f=d.fields[k];const id='f_'+k;const ph=f.c==='Low'?'Unsure - please check':'';
+ let inp;
+ if(t==='area')inp=`<textarea id="${id}" data-field="${k}" placeholder="${ph}">${esc(f.v)}</textarea>`;
+ else if(t==='dt')inp=`<input type="datetime-local" id="${id}" data-field="${k}" value="${esc(f.v)}">`;
+ else if(t==='site')inp=`<input type="text" id="${id}" data-field="${k}" list="dl_site" value="${esc(f.v)}"><datalist id="dl_site">${Object.keys(SITES).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+ else if(t==='asset')inp=`<input type="text" id="${id}" data-field="${k}" list="dl_asset" value="${esc(f.v)}"><datalist id="dl_asset">${Object.values(SITES).flat().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+ else inp=`<input type="text" id="${id}" data-field="${k}" value="${esc(f.v)}" placeholder="${ph}">`;
+ return `<div class="fld"><div class="fhead"><label for="${id}">${esc(l)}</label>${f.src==='you'&&f.c==='High'?'<span class="pill High">You chose</span>':badge(f.c)}</div>${inp}${f.why?`<p class="why">${esc(f.why)}</p>`:''}${f.edited?'<p class="why"><b>Edited by you</b></p>':''}</div>`}).join('')}</div>
+<button class="btn g" type="button" data-act="cover">Will this be covered?</button>
+<div id="coverMsg" role="status" aria-live="polite"></div>
+<div class="card"><label for="wrong" style="margin-top:0">What did the AI get wrong?</label>
+<textarea id="wrong" placeholder="Optional. e.g. it said Building A, it is Building B"></textarea>
+<button class="btn s" type="button" data-act="wrong" style="margin-top:10px">Log this correction</button>
+<p class="small">Corrections stay on this device and show up in the Eval panel so the team can improve the AI.</p></div>
+<button class="btn p" type="button" data-act="toCheck">Looks right - next</button>`};
+
+V.check=()=>{const d=cur();const c=d.checks||{};const items=[['reviewed','I have reviewed the details'],['photos','The photos are accurate'],['draft','I understand this is a DRAFT, not a lodged claim'],['consent','I agree these photos are used for this claim only']];const all=items.every(i=>c[i[0]]);return `
+<h1>Before you send</h1>
+<p class="lead">Tick each box. A person in the claims team will review your draft.</p>
+${items.map(([k,l])=>`<label class="chk"><input type="checkbox" data-chk="${k}" ${c[k]?'checked':''}> ${esc(l)}</label>`).join('')}
+<button class="btn p" type="button" data-act="submit" ${all?'':'disabled'}>${all?'Send as DRAFT for review':'Tick all boxes to send'}</button>
+<button class="btn g" type="button" data-act="toReview">Back to my draft</button>`};
+
+const summaryDL=d=>`<dl>${FIELDS.map(([k,l])=>{const f=d.fields[k];const v=k==='when'?fmt(f.v):f.v;return `<dt>${esc(l)}</dt><dd>${v?esc(v):'<i>Not filled in - claims team will ask</i>'}</dd>`}).join('')}${d.note?`<dt>Worker's note</dt><dd>${esc(d.note)}</dd>`:''}<dt>Photos</dt><dd>1 photo, kept on this device only${d.voice?'. 1 voice note':''}</dd></dl>`;
+
+V.confirm=()=>{const d=cur();return `
+<h1>Draft sent for review</h1>
+<div class="card"><div class="small">Draft reference</div><div class="ref">${esc(d.ref)}</div>
+<span class="status">${esc(d.status)}</span>
+<div class="nos"><span>NOT lodged</span><span>NOT approved</span><span>NO payout decision</span></div>
+<p class="small" style="margin:6px 0 0">Coverage check needed by claims team.${d.secs!=null?` Completed in ${d.secs} seconds.`:''}</p></div>
+<button class="btn p" type="button" data-act="copyEmail">Copy email draft for claims@mitti.com</button>
+<button class="btn s" type="button" data-act="print">Download draft summary (print / PDF)</button>
+<div id="copyOut"></div>
+<div class="card"><h2 style="margin-top:0">Your draft</h2>${summaryDL(d)}</div>
+<button class="btn g" type="button" data-act="edit">Edit this draft</button>
+<div class="row"><button class="btn s" type="button" data-act="manager">All drafts</button><button class="btn s" type="button" data-act="start">New draft</button></div>`};
+
+V.manager=()=>{const ds=[...mem.drafts].reverse();return `
+<h1>All drafts</h1>
+<p class="lead">Manager view. Every create, edit, correction and send is logged with who and when.</p>
+${ds.length?ds.map(d=>{const a=mem.audit.filter(x=>x.ref===d.ref);return `<details class="card"><summary><span style="flex:1">${esc(d.ref)}<br><span class="sub">${esc(d.fields.site.v)} - ${esc(d.fields.asset.v)}</span></span><span class="pill ${d.submittedAt?'Medium':'Low'}">${d.submittedAt?'Draft':'In progress'}</span></summary>
+<p style="margin:8px 0"><b>Status:</b> ${esc(d.status)}<br><b>Created:</b> ${esc(fmt(d.createdAt))} by ${esc(USER)}</p>
+<img class="photo" src="${photoOf(d)}" alt="Draft photo" style="max-height:200px">
+${summaryDL(d)}
+<h2>Audit trail</h2><table class="stack"><thead><tr><th>When</th><th>Action</th><th>Detail</th><th>By</th></tr></thead><tbody>${a.map(x=>`<tr><td>${esc(fmt(x.at))}</td><td><b>${esc(x.action)}</b></td><td>${esc(x.detail)}</td><td>${esc(x.by)}</td></tr>`).join('')}</tbody></table>
+<button class="btn g" type="button" data-act="open" data-arg="${esc(d.id)}" style="margin-top:12px">Open this draft</button></details>`}).join(''):'<div class="card"><p>No drafts yet. Start one from the home screen.</p></div>'}
+<button class="btn p" type="button" data-act="start">Start a claim draft</button>`};
+
+V.eval=()=>{const all=Object.keys(SCEN).map(id=>({id,rows:evalCase(id)}));const flat=all.flatMap(x=>x.rows);const n=r=>flat.filter(x=>x.res===r).length;
+const byField={};mem.corrections.forEach(c=>{byField[c.field]=(byField[c.field]||0)+1});const top=Object.entries(byField).sort((a,b)=>b[1]-a[1]);
+return `
+<h1>Eval panel</h1>
+<p class="lead">How the demo AI does on the 3 test photos. Failures are shown, not hidden.</p>
+<div class="score"><div class="High"><b>${n('Pass')}</b>Pass</div><div class="Low"><b>${n('Fail')}</b>Fail</div><div class="Medium"><b>${n('Unsure')}</b>Unsure</div></div>
+${all.map(({id,rows})=>`<div class="card"><div style="display:flex;gap:12px;align-items:center"><img src="${SCEN[id].img}" alt="" style="width:84px;border-radius:10px"><h2 style="margin:0">Test ${id.toUpperCase()}: ${esc(SCEN[id].title)}</h2></div>
+<table class="stack" style="margin-top:8px"><thead><tr><th>Field</th><th>Expected</th><th>AI suggested</th><th>Confidence</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.label)}</b></td><td>${esc(r.expect)}</td><td>${esc(r.got)}</td><td>${esc(r.conf)}</td><td class="res-${r.res}">${r.res}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+<p class="small">"Unsure" means the AI left the field blank and asked a person to check. That is the safe behaviour, but it still needs a human.</p>
+<h2>What people corrected</h2>
+${top.length?`<p>Most corrected: ${top.map(([f,c])=>`<b>${esc(f)}</b> (${c})`).join(', ')}</p>`:''}
+${mem.corrections.length?`<table class="stack"><thead><tr><th>When</th><th>Draft</th><th>Field</th><th>AI said</th><th>Person changed to</th></tr></thead><tbody>${[...mem.corrections].reverse().map(c=>`<tr><td>${esc(fmt(c.at))}</td><td>${esc(c.ref)}</td><td>${esc(c.field)}</td><td>${esc(c.ai)}</td><td>${esc(c.user)}</td></tr>`).join('')}</tbody></table>`:'<div class="card"><p>No corrections yet. Edit an AI field or use "What did the AI get wrong?" and it will show here.</p></div>'}
+<button class="btn s" type="button" data-act="home" style="margin-top:14px">Back to home</button>`};
+
+function render(){document.getElementById('main').innerHTML=V[S.screen]()}
+
+/* ---------- actions ---------- */
+function newCap(){const s=Object.keys(SITES)[0];return {scenario:null,photo:null,note:'',voice:null,site:s,asset:SITES[s][0],capturedAt:null}}
+function emailText(d){const f=k=>{const v=d.fields[k].v;return (k==='when'?fmt(v):v)||'Not filled in'};
+ const unsure=FIELDS.filter(([k])=>!d.fields[k].v).map(x=>x[1]);
+ return `To: claims@mitti.com
+Subject: DRAFT claim for review - ${d.ref} - ${f('site')}
+
+DEMO PROTOTYPE - NOT A REAL CLAIM - MOCK DATA ONLY
+
+Hi claims team,
+
+Please review this DRAFT. It has not been lodged, approved or assessed. Coverage check needed by claims team.
+
+Draft reference: ${d.ref}
+Status: ${d.status}
+
+What happened: ${f('what')}
+Date and time: ${f('when')}
+Site: ${f('site')}
+Asset: ${f('asset')}
+Damage seen: ${f('damage')}
+People involved: ${f('people')}
+Contact: ${f('contact')}
+Policy reference (mock): ${f('policy')}
+${d.note?`Worker's note: ${d.note}\n`:''}Photos: 1 (kept on device in this prototype, not attached)
+${unsure.length?`Still to confirm: ${unsure.join(', ')}\n`:''}
+Fields were suggested by AI and reviewed by the worker.
+Prepared with ClaimSnap by ${USER}, ${fmt(d.submittedAt||now())}`}
+
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into your email app.');return}catch(e){}
+ const box=document.getElementById('copyOut');box.innerHTML=`<label for="cb">Copy this text</label><textarea id="cb" class="copybox" readonly></textarea>`;
+ const ta=document.getElementById('cb');ta.value=text;ta.focus();ta.select();
+ try{if(document.execCommand('copy')){toast('Copied. Paste it into your email app.');return}}catch(e){}
+ toast('Select the text below and copy it.');
+}
+function readPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const m=1024,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.7))};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};img.src=u})}
+
+async function recStart(){
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];
+  mr.ondataavailable=e=>ch.push(e.data);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType||'audio/webm'});const fr=new FileReader();fr.onload=()=>{S.cap.voice=fr.result;S.rec=null;render()};fr.readAsDataURL(b)};
+  mr.start();S.rec=mr;S.recT=setTimeout(()=>{if(S.rec)S.rec.stop()},30000);render()}
+ catch(e){S.rec=null;toast('The microphone is not available here. Please type instead.')}
+}
+
+function setField(k,val){const d=cur();if(!d)return;const f=d.fields[k];if(f.v===val)return;const old=f.v;f.v=val;f.edited=true;d.updatedAt=now();
+ log(d.ref,'edited',`${LBL[k]}: "${short(old)||'(empty)'}" to "${short(val)||'(empty)'}"`);
+ if(f.src==='ai'&&f.ai&&val!==f.ai){const ex=mem.corrections.find(c=>c.ref===d.ref&&c.field===LBL[k]);
+  if(ex){ex.user=val||'(deleted)';ex.at=now()}else{mem.corrections.push({ref:d.ref,field:LBL[k],ai:f.ai,user:val||'(deleted)',at:now()});log(d.ref,'correction',`AI suggestion for ${LBL[k]} corrected`)}}
+ if(k==='people'&&DANGER.test(val)){save();S.stopWhy='You mentioned an injury or unsafe conditions.';go('unsafe');return}
+ save();
+ const fh=document.getElementById('f_'+k);if(fh&&!fh.parentElement.querySelector('.ed')){const p=document.createElement('p');p.className='why ed';p.innerHTML='<b>Edited by you</b>';fh.after(p)}
+}
+
+const A={
+ home(){if(S.rec)S.rec.stop();S.t0=null;go('home')},
+ start(){S.id=null;S.cap=newCap();S.t0=Date.now();go('safety')},
+ safeYes(){go('capture')},
+ safeNo(){S.stopWhy='You said someone is hurt or the area is unsafe.';S.t0=null;go('unsafe')},
+ hurt(){S.stopWhy='You said someone is hurt or the area is unsafe.';go('unsafe')},
+ resume(){const c=document.getElementById('safeNow');if(!c||!c.checked){toast('Tick the box first to confirm the area is safe.');c&&c.focus();return}
+  if(S.id){const d=cur();d&&log(d.ref,'safety','Worker confirmed help was called and the area is safe');go('review')}else go('capture')},
+ sample(id){const c=S.cap;c.scenario=id;c.photo=null;c.site=SCEN[id].site;c.asset=SCEN[id].asset;c.capturedAt=now();render();const b=document.querySelector(`[data-arg="${id}"]`);b&&b.focus()},
+ cam(id){const i=document.getElementById(id);i&&i.click()},
+ camOpen(){
+  // In-app viewfinder where the browser allows it; otherwise the phone's own camera picker (must run inside this tap).
+  if(framed||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){const i=document.getElementById('cam');i&&i.click();return}
+  S.shot=null;go('camera');startCam()},
+ flip(){S.facing=S.facing==='user'?'environment':'user';document.getElementById('snapBtn').disabled=true;startCam()},
+ snap(){const v=document.getElementById('vid');if(!v||!v.videoWidth)return;
+  const m=1280,k=Math.min(1,m/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  S.shot=c.toDataURL('image/jpeg',0.72);stopCam();render();const b=document.querySelector('[data-act=useShot]');b&&b.focus()},
+ retake(){S.shot=null;render();startCam()},
+ useShot(){const c=S.cap;c.photo=S.shot;c.scenario=null;c.capturedAt=now();S.shot=null;go('capture');toast('Photo added. Stored on this device only.')},
+ camCancel(){S.shot=null;go('capture')},
+ recStart(){recStart()},
+ recStop(){clearTimeout(S.recT);if(S.rec)S.rec.stop()},
+ analyse(){const c=S.cap;if(!(c.scenario||c.photo))return;
+  if(DANGER.test(c.note)){S.stopWhy='Your note mentions an injury or unsafe conditions.';go('unsafe');return}
+  const id='d'+Date.now();const ref='CLM-DEMO-'+(mem.seq++);
+  const r=runAI(c.scenario,c.site,c.asset,c.capturedAt);
+  mem.drafts.push({id,ref,scenario:c.scenario,photo:c.photo,voice:c.voice,note:c.note,capturedAt:c.capturedAt,createdAt:now(),fields:r.fields,saw:r.saw,status:'In progress - not sent',checks:{},t0:S.t0});
+  S.id=id;log(ref,'created',`Draft started at ${c.site}, ${c.asset}`);go('analysing');
+  setTimeout(()=>{const d=cur();if(!d)return;log(ref,'ai suggested',`Simulated AI filled ${FIELDS.filter(([k])=>d.fields[k].v).length} of ${FIELDS.length} fields`);if(S.screen==='analysing')go('review')},2000)},
+ cover(){document.getElementById('coverMsg').innerHTML='<div class="status">Coverage check needed by claims team. This app does not decide cover.</div>'},
+ wrong(){const t=document.getElementById('wrong');const v=t.value.trim();if(!v){toast('Type what was wrong first.');t.focus();return}const d=cur();mem.corrections.push({ref:d.ref,field:'General note',ai:'-',user:v,at:now()});log(d.ref,'correction',`Note: ${short(v)}`);t.value='';toast('Correction logged. Thank you.')},
+ toCheck(){const d=cur();const txt=d.fields.what.v+' '+d.fields.people.v;if(DANGER.test(txt)&&!d.safeOk){d.safeOk=true;save();S.stopWhy='Your draft mentions an injury or unsafe conditions.';go('unsafe');return}go('check')},
+ toReview(){go('review')},
+ submit(){const d=cur();const again=!!d.submittedAt;d.submittedAt=now();d.status='DRAFT - Awaiting human claims review';if(d.secs==null&&d.t0)d.secs=Math.round((Date.now()-d.t0)/1000);
+  log(d.ref,again?'resubmitted':'submitted','Sent as DRAFT for human claims review. Not lodged.');S.t0=null;go('confirm')},
+ copyEmail(){const d=cur();log(d.ref,'email copied','Email draft copied for claims@mitti.com');copy(emailText(d))},
+ print(){const d=cur();const pa=document.getElementById('printArea');
+  pa.innerHTML=`<div class="demo">DEMO PROTOTYPE - NOT A REAL CLAIM - MOCK DATA ONLY</div><h1>Draft claim summary - ${esc(d.ref)}</h1><p><b>Status:</b> ${esc(d.status)}<br>NOT lodged. NOT approved. NO payout decision. Coverage check needed by claims team.</p><img src="${photoOf(d)}" alt="" style="max-width:320px;border:1px solid #999"><p><b>What the AI saw:</b> ${d.saw.map(esc).join('; ')}</p>${summaryDL(d)}<p>Prepared by ${esc(USER)}. Fields suggested by AI and reviewed by the worker.</p>`;
+  log(d.ref,'summary printed','Draft summary opened for print / PDF');
+  if(framed){toast('Printing is blocked in this preview. Use the installed app, or copy the email draft.');return}
+  try{window.print()}catch(e){toast('Printing is not available here.')}},
+ edit(){const d=cur();d.status='Being edited - send again when ready';d.checks={};log(d.ref,'reopened','Draft reopened for editing');go('review')},
+ manager(){S.t0=null;go('manager')},
+ eval(){go('eval')},
+ open(id){S.id=id;const d=cur();if(!d)return;go(d.submittedAt&&d.status.startsWith('DRAFT')?'confirm':'review')},
+ reset(){try{localStorage.removeItem(KEY)}catch(e){}mem=fresh();S.id=null;S.cap=null;S.t0=null;go('home');toast('All demo data and photos deleted.')}
+};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault&&b.tagName!=='A'&&e.preventDefault();f(b.dataset.arg)}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if((t.id==='cam'||t.id==='up')&&t.files&&t.files[0]){try{S.cap.photo=await readPhoto(t.files[0]);S.cap.scenario=null;S.cap.capturedAt=now();if(S.screen==='capture')render();else go('capture')}catch(err){toast('Could not read that photo. Try another.')}return}
+ if(t.id==='site'){S.cap.site=t.value;S.cap.asset=SITES[t.value][0];render();document.getElementById('site').focus();return}
+ if(t.id==='asset'){S.cap.asset=t.value;return}
+ if(t.dataset.field){setField(t.dataset.field,t.value.trim());return}
+ if(t.dataset.chk){const d=cur();d.checks[t.dataset.chk]=t.checked;save();render();const n=document.querySelector(`[data-chk="${t.dataset.chk}"]`);n&&n.focus()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='note'&&S.cap)S.cap.note=e.target.value});
+
+render();
+if('serviceWorker' in navigator&&!framed&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

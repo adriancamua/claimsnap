@@ -1,0 +1,10 @@
+{
+  "name": "prototype-claimsnap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ClaimSnap hackathon prototype - photo to draft claim. Mock data only.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}
